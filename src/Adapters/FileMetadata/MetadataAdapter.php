@@ -15,7 +15,7 @@ abstract class MetadataAdapter
         $path = $file->absolute_path;
 
         $cached = Cache::remember(
-            implode('-', [$this->cacheKey, hash('sha256', $path)]),
+            implode('-', [$this->cacheKey, $file->id, $file->version, hash('sha256', $path)]),
             now()->addDay(),
             function () use ($file) {
                 $result = $this->retrieve($file);

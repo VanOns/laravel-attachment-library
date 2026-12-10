@@ -20,6 +20,7 @@ class AttachmentResource extends JsonResource
             'extension' => $this->extension,
             'mime_type' => $this->mime_type,
             'full_path' => $this->full_path,
+            'version' => $this->version,
             'url' => $this->url,
             'title' => $this->title,
             'description' => $this->description,
