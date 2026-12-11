@@ -22,6 +22,8 @@ The keys are used in the URL, so they cannot contain slashes or special characte
 
 When the attachment has a focal point, it takes priority over the requested preset, but only when that preset resolves to `crop`: the image is then rendered as `crop-{x}-{y}`. Fits for which a focal point has no meaning, such as `contain`, are used as requested. Note that the image is always cached under the fit that was requested, not the one it was rendered with, so that the URL keeps matching the cached file.
 
+The cached images of an attachment are deleted when it is deleted, replaced, renamed or moved, or when its focal point changes, so a new file with the same path never gets the old images. Browsers keep the images for a year, so append the attachment's `version` to preset URLs you build yourself, e.g. `/img/default/480/webp/crop/{path}?v={version}`; it changes whenever the attachment does. URLs from `Resizer` and the image component include it already.
+
 To see the amount of space used by the Glide cache, you can run the following command:
 ```bash
 php artisan glide:stats

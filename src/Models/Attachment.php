@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +35,7 @@ use VanOns\LaravelAttachmentLibrary\Utils\FileIdentifier;
  * @property string $extension
  * @property string $filename
  * @property string $full_path
+ * @property int|null $version
  * @property FileMetadata|false $metadata
  * @property string $mime_type
  * @property string $name
@@ -49,6 +51,8 @@ use VanOns\LaravelAttachmentLibrary\Utils\FileIdentifier;
  * @property int|null $poster_id
  * @property Attachment|null $poster
  * @property Collection<int, Attachment> $captions
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read AttachmentCaption $pivot Only set on attachments loaded through captions().
  *
  * @mixin AttachmentQueryBuilder
@@ -200,6 +204,16 @@ class Attachment extends Model
     {
         return Attribute::make(
             get: fn () => $this->width && $this->height ? $this->width / $this->height : null
+        );
+    }
+
+    /**
+     * Return when the attachment last changed, to tell its caches and URLs apart from those of an earlier file.
+     */
+    public function version(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->updated_at?->getTimestamp()
         );
     }
 

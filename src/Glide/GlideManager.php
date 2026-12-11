@@ -44,6 +44,28 @@ class GlideManager
     }
 
     /**
+     * Delete the cached images of a file, or of all files in a directory.
+     *
+     * Images are cached as `{options}/{path}` and `{preset}/{breakpoint}/{format}/{fit}/{path}`.
+     */
+    public function deleteCache(string $path): void
+    {
+        $path = trim($path, '/');
+        $presets = array_keys(config('glide.presets', []));
+
+        $files = array_filter($this->cacheDisk()->allFiles(), function (string $file) use ($path, $presets) {
+            $segments = explode('/', $file);
+            $source = implode('/', array_slice($segments, in_array($segments[0], $presets, true) ? 4 : 1));
+
+            return $source === $path || str_starts_with($source, "{$path}/");
+        });
+
+        if ($files !== []) {
+            $this->cacheDisk()->delete(array_values($files));
+        }
+    }
+
+    /**
      * @return array{
      *     files: int,
      *     size: int,

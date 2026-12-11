@@ -46,7 +46,7 @@ it('caches the resolved metadata', function () {
         UploadedFile::fake()->image('test.jpg')
     );
 
-    $cacheKey = implode('-', ['metadata-adapter', hash('sha256', $file->absolute_path)]);
+    $cacheKey = implode('-', ['metadata-adapter', $file->id, $file->version, hash('sha256', $file->absolute_path)]);
 
     $gd = new Gd();
 

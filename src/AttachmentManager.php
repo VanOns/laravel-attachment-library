@@ -21,6 +21,7 @@ use VanOns\LaravelAttachmentLibrary\Exceptions\DisallowedCharacterException;
 use VanOns\LaravelAttachmentLibrary\Exceptions\IncompatibleClassMappingException;
 use VanOns\LaravelAttachmentLibrary\Exceptions\NoParentDirectoryException;
 use VanOns\LaravelAttachmentLibrary\Facades\Ffmpeg;
+use VanOns\LaravelAttachmentLibrary\Facades\Glide;
 use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 use VanOns\LaravelAttachmentLibrary\Video\SrtToVtt;
 
@@ -292,6 +293,7 @@ class AttachmentManager
         $generatedPoster = $this->generatedPoster($attachment);
 
         $disk->delete($attachment->full_path);
+        Glide::deleteCache($attachment->full_path);
         $file->storeAs($attachment->path ?? '', (string) $filename, $this->disk);
 
         $attachment->update([
@@ -300,6 +302,8 @@ class AttachmentManager
             'mime_type' => $file->getMimeType(),
             'size' => $file->getSize(),
         ]);
+
+        $attachment->touch();
 
         if (! $attachment->isVideo()) {
             $attachment->update(['width' => null, 'height' => null, 'duration' => null, 'poster_id' => null]);
@@ -637,6 +641,7 @@ class AttachmentManager
         $this->attachmentClass::whereDisk($this->disk)->whereInPath($path)->delete();
 
         $this->getFilesystem()->deleteDirectory($path);
+        Glide::deleteCache($path);
     }
 
     /**
@@ -769,7 +774,7 @@ class AttachmentManager
         }
 
         return Cache::remember(
-            implode('-', ['attachment-manager', hash('sha256', $file->full_path)]),
+            implode('-', ['attachment-manager', $file->id, $file->version, hash('sha256', $file->full_path)]),
             now()->addDay(),
             function () use ($file) {
                 $path = $file->absolute_path;
