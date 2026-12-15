@@ -288,6 +288,7 @@ class Resizer
                 'fm' => $this->format,
             ]),
             'path' => $this->path,
+            'v' => $this->attachment?->version,
         ], absolute: !$origin);
 
         if ($origin) {
