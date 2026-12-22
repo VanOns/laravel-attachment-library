@@ -18,8 +18,6 @@ across such a case, please let us know by [opening an issue][issues], or by addi
 * Run `php artisan attachment-library:process-images` once to store the `width` and `height` of existing images. New and
   replaced images are measured automatically. The command fires no model events, so clear any page cache yourself.
 * Projects that measured images themselves can drop that code, but don't have to: the values match.
-* Projects that added `width` and `height` to `attachments` themselves and upgrade from v1.6 or earlier can keep their
-  migration: the package's migration skips columns that already exist.
 
 # v1.6 to v1.7
 

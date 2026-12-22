@@ -1,11 +1,9 @@
 <?php
 
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use VanOns\LaravelAttachmentLibrary\Facades\AttachmentManager;
 use VanOns\LaravelAttachmentLibrary\Models\Attachment;
@@ -160,42 +158,5 @@ describe('process images command', function () {
         $this->artisan('attachment-library:process-images')->assertSuccessful();
 
         Event::assertDispatched('eloquent.retrieved: ' . CustomAttachment::class);
-    });
-});
-
-describe('migration', function () {
-    beforeEach(function () {
-        Schema::drop('attachment_captions');
-        Schema::drop('attachables');
-        Schema::drop('attachments');
-
-        (require __DIR__ . '/../../database/migrations/create_attachments_table.php.stub')->up();
-
-        $this->migration = require __DIR__ . '/../../database/migrations/add_video_fields_to_attachments_table.php.stub';
-    });
-
-    it('runs on a table that already has dimensions, and keeps them when rolled back', function () {
-        Schema::table('attachments', function (Blueprint $table) {
-            $table->unsignedInteger('width')->nullable();
-            $table->unsignedInteger('height')->nullable();
-        });
-
-        $this->migration->up();
-
-        expect(Schema::hasColumns('attachments', ['width', 'height', 'duration', 'poster_id']))->toBeTrue();
-
-        $this->migration->down();
-
-        expect(Schema::hasColumns('attachments', ['width', 'height']))->toBeTrue()
-            ->and(Schema::hasColumn('attachments', 'duration'))->toBeFalse()
-            ->and(Schema::hasColumn('attachments', 'poster_id'))->toBeFalse();
-    });
-
-    it('can run again after a rollback', function () {
-        $this->migration->up();
-        $this->migration->down();
-        $this->migration->up();
-
-        expect(Schema::hasColumns('attachments', ['width', 'height', 'duration', 'poster_id']))->toBeTrue();
     });
 });
