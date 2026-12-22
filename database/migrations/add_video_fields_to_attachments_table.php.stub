@@ -7,12 +7,20 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     /**
      * Run the migrations.
+     *
+     * Projects may have added the width and height themselves before this package did.
      */
     public function up(): void
     {
         Schema::table('attachments', function (Blueprint $table) {
-            $table->unsignedInteger('width')->nullable()->after('size');
-            $table->unsignedInteger('height')->nullable()->after('width');
+            if (! Schema::hasColumn('attachments', 'width')) {
+                $table->unsignedInteger('width')->nullable()->after('size');
+            }
+
+            if (! Schema::hasColumn('attachments', 'height')) {
+                $table->unsignedInteger('height')->nullable()->after('width');
+            }
+
             $table->float('duration')->nullable()->after('height');
             $table->foreignId('poster_id')->nullable()->after('duration')->constrained('attachments')->nullOnDelete();
         });
@@ -20,12 +28,14 @@ return new class () extends Migration {
 
     /**
      * Reverse the migrations.
+     *
+     * The width and height are kept, since they may belong to a migration of the project.
      */
     public function down(): void
     {
         Schema::table('attachments', function (Blueprint $table) {
             $table->dropConstrainedForeignId('poster_id');
-            $table->dropColumn(['width', 'height', 'duration']);
+            $table->dropColumn('duration');
         });
     }
 };

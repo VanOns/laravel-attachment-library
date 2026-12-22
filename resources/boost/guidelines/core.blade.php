@@ -1,6 +1,6 @@
 ## Laravel Attachment Library (`van-ons/laravel-attachment-library`)
 
-Keeps files on a Laravel disk with one `attachments` row per file, links them to any Eloquent model through the polymorphic `attachables` pivot (with a `collection` and an `order`), resizes images on the fly with Glide through signed URLs, renders responsive `<picture>` and `<video>` Blade components, and stores video dimensions, posters and caption tracks with ffmpeg. `LaravelAttachmentLibraryServiceProvider` and `GlideServiceProvider` are auto-discovered. For a Filament media field and file manager, use `van-ons/filament-attachment-library`, which builds on this package.
+Keeps files on a Laravel disk with one `attachments` row per file, links them to any Eloquent model through the polymorphic `attachables` pivot (with a `collection` and an `order`), resizes images on the fly with Glide through signed URLs, renders responsive `<picture>` and `<video>` Blade components, and stores image and video dimensions, video posters and caption tracks with ffmpeg. `LaravelAttachmentLibraryServiceProvider` and `GlideServiceProvider` are auto-discovered. For a Filament media field and file manager, use `van-ons/filament-attachment-library`, which builds on this package.
 
 ### Setup
 
@@ -29,7 +29,7 @@ php artisan storage:link   # also links public/img to the Glide cache (glide.lin
 | `Concerns\HasAttachments` | Model trait. `attachments(): MorphToMany` (ordered by pivot `order`), `attachmentCollection(string $collection)`. |
 | `Models\Attachment` | `name`, `extension`, `path` (directory, `null` = disk root), `disk`, `mime_type`, `size`, `title`, `alt`, `caption`, `description`, `focal_point` (`{x, y}` in %), `width`, `height`, `duration`, `poster_id`. Accessors: `url`, `filename`, `full_path`, `absolute_path`, `version` (`updated_at` timestamp), `type`, `aspect_ratio`, `metadata`. `isImage()`, `isVideo()`, `isAudio()`, `isDocument()`, `fileExists()`, `getContents()`, `poster()`, `captions()`, `related($class)`, `Attachment::findOrdered(array $ids)`. |
 | `AttachmentQueryBuilder` | Builder on `Attachment`: `whereDisk()`, `wherePath(?string)`, `whereInPath(string)` (includes subdirectories), `whereFilename(Filename)`, `whereType(AttachmentType::*)`. |
-| `Facades\AttachmentManager` | `upload(UploadedFile, ?string $path)`, `replace(UploadedFile, Attachment)`, `rename(Attachment, string $name)`, `move(Attachment, ?string $path)`, `delete(Attachment)`, `createDirectory(string $path, DirectoryStrategies ...)`, `renameDirectory()`, `deleteDirectory()`, `directories(?string)`, `files(?string)`, `file(string $path)`, `find($id)`, `findByUrl(string)`, `updateFiles(?string)`, `setDisk(string)`, `processVideo()`, `generatePoster()`, `syncCaptions()`. |
+| `Facades\AttachmentManager` | `upload(UploadedFile, ?string $path)`, `replace(UploadedFile, Attachment)`, `rename(Attachment, string $name)`, `move(Attachment, ?string $path)`, `delete(Attachment)`, `createDirectory(string $path, DirectoryStrategies ...)`, `renameDirectory()`, `deleteDirectory()`, `directories(?string)`, `files(?string)`, `file(string $path)`, `find($id)`, `findByUrl(string)`, `updateFiles(?string)`, `setDisk(string)`, `processImage()`, `processVideo()`, `generatePoster()`, `syncCaptions()`. |
 | `Facades\Resizer` | Fluent Glide URL builder, a fresh instance per call: `src(Attachment\|int\|string)`, `width()`, `height()`, `size()`, `aspectRatio('16/9'\|float)`, `fit(Fit)`, `crop($x, $y, $zoom)`, `format('webp')`, `resize()` → `['width', 'height', 'url']`, or `[]` when Glide cannot handle the file. |
 | `Facades\Glide` | `imageIsSupported($path)`, `cacheStats()`, `server()`. |
 | `Enums\AttachmentType` | String constants, not an enum: `PREVIEWABLE_IMAGE`, `PREVIEWABLE_VIDEO`, `PREVIEWABLE_AUDIO`, `PREVIEWABLE_DOCUMENT`, mapped from MIME types in `attachment_mime_type_mapping`. |
@@ -39,7 +39,7 @@ php artisan storage:link   # also links public/img to the Glide cache (glide.lin
 | `<x-laravel-attachment-library-video>` | `<video>` with intrinsic size, resized poster and caption tracks. Extra attributes go on the element; `controls` and `preload="metadata"` by default. |
 @endverbatim
 
-Artisan: `attachment-library:install`, `attachment-library:process-videos {--posters} {--force}`, `glide:clear`, `glide:stats`.
+Artisan: `attachment-library:install`, `attachment-library:process-images`, `attachment-library:process-videos {--posters} {--force}`, `glide:clear`, `glide:stats`.
 
 ### Config
 
@@ -87,5 +87,6 @@ $image = Resizer::src($attachment)->width(800)->aspectRatio('16/9')->format('web
 - A focal point crops images when the `Resizer` gets an `Attachment` (not a path) and the fit is `crop`.
 - When extending the model, `class_mapping.attachment` is what `AttachmentManager`, `HasAttachments` and the observer use, but the components and `Resizer::src($id)` query the package `Attachment` directly.
 - The facade keeps one `AttachmentManager` instance, so `setDisk()` sticks for every later facade call; set it back when done.
+- `upload()` and `replace()` store the `width` and `height` of raster images, quietly (no model events, same `updated_at`); SVGs have none. Rows created by `updateFiles()` are not measured: run `attachment-library:process-images`, which fills in images without dimensions.
 - Video dimensions, duration and posters need `ffmpeg` and `ffprobe`; without them videos upload as usual and those steps are skipped. `syncCaptions()` converts a SubRip (`.srt`) caption to a WebVTT file next to it and links that instead. Run `attachment-library:process-videos --posters` for videos uploaded before ffmpeg was available.
 - `created_by` and `updated_by` are filled from the authenticated user by an observer.

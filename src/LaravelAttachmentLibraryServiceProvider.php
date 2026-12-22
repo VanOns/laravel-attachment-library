@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Config;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use VanOns\LaravelAttachmentLibrary\Console\Commands\ProcessImages;
 use VanOns\LaravelAttachmentLibrary\Console\Commands\ProcessVideos;
 use VanOns\LaravelAttachmentLibrary\Exceptions\IncompatibleClassMappingException;
 use VanOns\LaravelAttachmentLibrary\Models\Attachment;
@@ -23,7 +24,7 @@ class LaravelAttachmentLibraryServiceProvider extends PackageServiceProvider
             ->hasMigrations(['create_attachments_table', 'create_attachables_table', 'add_collection_to_attachables_table', 'add_focal_point_to_attachments_table', 'add_order_to_attachables_table', 'add_video_fields_to_attachments_table', 'create_attachment_captions_table'])
             ->hasViews('laravel-attachment-library')
             ->hasViewComponents('laravel-attachment-library', Image::class, Video::class)
-            ->hasCommand(ProcessVideos::class)
+            ->hasCommands(ProcessImages::class, ProcessVideos::class)
             ->hasRoutes('../routes/web')
             ->hasInstallCommand(function (InstallCommand $command) {
                 $command->publishConfigFile()

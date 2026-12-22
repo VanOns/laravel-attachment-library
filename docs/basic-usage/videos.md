@@ -20,7 +20,8 @@ If it has no poster yet, its first frame is saved as `<name>-poster.jpg` next to
 files are never overwritten: a number is appended to the name instead.
 
 When a video is replaced by another video, a generated poster is overwritten with the new first frame. A poster you
-linked yourself is kept. Replacing a video with another type of file clears its dimensions, duration and poster.
+linked yourself is kept. Replacing a video with another type of file clears its dimensions, duration and poster; an
+image gets its own [dimensions](responsive-images.md#dimensions).
 
 Deleting a video keeps its poster and converted caption files in the library, since they may be used elsewhere.
 
