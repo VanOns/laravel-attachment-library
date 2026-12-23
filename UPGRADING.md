@@ -13,6 +13,12 @@ across such a case, please let us know by [opening an issue][issues], or by addi
 * Run `php artisan migrate` to update the database.
 -->
 
+# v1.8 to v1.9
+
+* Run `php artisan attachment-library:process-images` once to store the `width` and `height` of existing images. New and
+  replaced images are measured automatically. The command fires no model events, so clear any page cache yourself.
+* Projects that measured images themselves can drop that code, but don't have to: the values match.
+
 # v1.6 to v1.7
 
 * Publish and run the new migrations: `php artisan vendor:publish --tag=attachment-library-migrations` and

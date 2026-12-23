@@ -155,11 +155,44 @@ describe('uploading', function () {
             ->and(Attachment::count())->toBe(2);
     });
 
+    it('stores the dimensions of a generated poster', function () {
+        fakeFfmpeg();
+
+        $poster = uploadVideo()->poster;
+
+        expect($poster->width)->toBe(16)
+            ->and($poster->height)->toBe(9);
+    });
+
+    it('measures a generated poster again when it is overwritten', function () {
+        fakeFfmpeg();
+        $video = uploadVideo();
+        $video->poster->update(['width' => 640, 'height' => 480]);
+
+        AttachmentManager::replace(UploadedFile::fake()->create('other.mp4', 200, 'video/mp4'), $video);
+
+        expect($video->fresh()->poster->width)->toBe(16)
+            ->and($video->fresh()->poster->height)->toBe(9);
+    });
+
+    it('replaces the video fields by the dimensions of the image when replacing a video with an image', function () {
+        fakeFfmpeg();
+        $video = uploadVideo();
+
+        AttachmentManager::replace(UploadedFile::fake()->image('clip.jpg', 40, 30), $video);
+
+        expect($video->fresh())
+            ->width->toBe(40)
+            ->height->toBe(30)
+            ->duration->toBeNull()
+            ->poster_id->toBeNull();
+    });
+
     it('clears the video fields when replacing a video with another type of file', function () {
         fakeFfmpeg();
         $video = uploadVideo();
 
-        AttachmentManager::replace(UploadedFile::fake()->image('clip.jpg'), $video);
+        AttachmentManager::replace(UploadedFile::fake()->create('clip.pdf', 10, 'application/pdf'), $video);
 
         expect($video->fresh())
             ->width->toBeNull()

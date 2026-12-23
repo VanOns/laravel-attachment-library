@@ -9,8 +9,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 use VanOns\LaravelAttachmentLibrary\Adapters\FileMetadata\MetadataAdapter;
 use VanOns\LaravelAttachmentLibrary\DataTransferObjects\Directory;
 use VanOns\LaravelAttachmentLibrary\DataTransferObjects\FileMetadata;
@@ -266,6 +268,7 @@ class AttachmentManager
         ]);
 
         $this->processVideo($attachment);
+        $this->processImage($attachment);
 
         return $attachment;
     }
@@ -307,6 +310,7 @@ class AttachmentManager
 
         if (! $attachment->isVideo()) {
             $attachment->update(['width' => null, 'height' => null, 'duration' => null, 'poster_id' => null]);
+            $this->processImage($attachment);
         } elseif (Ffmpeg::isAvailable()) {
             Ffmpeg::withLocalPath($attachment, function () use ($attachment, $generatedPoster) {
                 $this->processVideo($attachment);
@@ -341,6 +345,43 @@ class AttachmentManager
     }
 
     /**
+     * Store the dimensions of a raster image, without model events or a new updated_at.
+     *
+     * Skipped when the attachment is not a raster image or its file cannot be measured.
+     */
+    public function processImage(Attachment $image): void
+    {
+        if (! $this->isRasterImage($image)) {
+            return;
+        }
+
+        try {
+            [$width, $height] = $this->measureImage($image) ?? [0, 0];
+        } catch (Throwable $exception) {
+            // A disk that cannot be read must not fail the upload that was already stored.
+            Log::warning('Could not read image to measure it.', ['attachment' => $image->id, 'exception' => $exception]);
+
+            return;
+        }
+
+        if ($width < 1 || $height < 1) {
+            Log::warning('Could not measure image dimensions.', ['attachment' => $image->id]);
+
+            return;
+        }
+
+        $image::withoutTimestamps(fn () => $image->forceFill(['width' => $width, 'height' => $height])->saveQuietly());
+    }
+
+    /**
+     * Check for any raster image, including types that are not mapped as previewable.
+     */
+    protected function isRasterImage(Attachment $file): bool
+    {
+        return Str::startsWith($file->mime_type, 'image/') && ! Str::startsWith($file->mime_type, 'image/svg');
+    }
+
+    /**
      * Save the first frame of the video as a poster image next to it, without linking it.
      *
      * Returns null when the frame could not be extracted.
@@ -363,6 +404,7 @@ class AttachmentManager
             Storage::disk($poster->disk)->put($poster->full_path, file_get_contents($frame));
 
             $poster->update(['size' => filesize($frame)]);
+            $this->processImage($poster);
         });
     }
 
@@ -776,30 +818,37 @@ class AttachmentManager
         return Cache::remember(
             implode('-', ['attachment-manager', $file->id, $file->version, hash('sha256', $file->full_path)]),
             now()->addDay(),
-            function () use ($file) {
-                $path = $file->absolute_path;
-
-                // If the file is on a remote disk, we need to retrieve its contents first. This way we can also access the
-                // file if the disk is not publicly accessible.
-                if ($file->isRemote()) {
-                    $contents = $file->getContents();
-                    if (!$contents) {
-                        return null;
-                    }
-
-                    $tmpFile = tmpfile();
-                    $metaData = stream_get_meta_data($tmpFile);
-                    fwrite($tmpFile, $contents);
-                    $path = $metaData['uri'];
-                }
-
-                // Handle files that can't be read.
-                if (!is_file($path) || !is_readable($path) || filesize($path) === 0) {
-                    return null;
-                }
-
-                return getimagesize($path) ?: null;
-            }
+            fn () => $this->measureImage($file)
         );
+    }
+
+    /**
+     * Read the image sizes from the file itself, or return null when it cannot be read.
+     */
+    protected function measureImage(Attachment $file): ?array
+    {
+        $path = $file->absolute_path;
+
+        // If the file is on a remote disk, we need to retrieve its contents first. This way we can also access the
+        // file if the disk is not publicly accessible.
+        if ($file->isRemote()) {
+            $contents = $file->getContents();
+            if (!$contents) {
+                return null;
+            }
+
+            $tmpFile = tmpfile();
+            $metaData = stream_get_meta_data($tmpFile);
+            fwrite($tmpFile, $contents);
+            $path = $metaData['uri'];
+        }
+
+        // Handle files that can't be read.
+        if (!is_file($path) || !is_readable($path) || filesize($path) === 0) {
+            return null;
+        }
+
+        // Slightly corrupt files raise a warning, but can often still be measured.
+        return @getimagesize($path) ?: null;
     }
 }
